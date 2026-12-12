@@ -1,0 +1,154 @@
+import AppKit
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusItem: NSStatusItem!
+    private let hotKey = HotKeyManager()
+    private var session: CaptureSession?
+    private var isCapturing = false
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        setupStatusItem()
+        hotKey.onPress = { [weak self] in self?.startCapture(delay: 0) }
+        if !hotKey.register() {
+            showAlert(title: "快捷鍵 ⇧⌘2 無法使用",
+                      message: "可能已被其他 App 佔用。你仍然可以從選單列的剪刀圖示 →「截取畫面」使用。")
+        }
+        // 第一次開啟時，請系統詢問「螢幕錄製」權限
+        if !CGPreflightScreenCaptureAccess() {
+            CGRequestScreenCaptureAccess()
+        }
+    }
+
+    // MARK: - 選單列
+
+    private func setupStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let button = statusItem.button {
+            let image = NSImage(systemSymbolName: "scissors", accessibilityDescription: "SnapMark 截圖")
+            image?.isTemplate = true
+            button.image = image
+            button.toolTip = "SnapMark 截圖（⇧⌘2）"
+        }
+
+        let menu = NSMenu()
+        let capture = NSMenuItem(title: "截取畫面（⇧⌘2）", action: #selector(captureFromMenu), keyEquivalent: "")
+        capture.target = self
+        menu.addItem(capture)
+        menu.addItem(.separator())
+        let permission = NSMenuItem(title: "螢幕錄製權限設定…", action: #selector(openPermissionSettings), keyEquivalent: "")
+        permission.target = self
+        menu.addItem(permission)
+        let quit = NSMenuItem(title: "結束 SnapMark", action: #selector(quit), keyEquivalent: "q")
+        quit.target = self
+        menu.addItem(quit)
+        statusItem.menu = menu
+    }
+
+    @objc private func captureFromMenu() {
+        startCapture(delay: 0.25) // 等選單收起來
+    }
+
+    @objc private func openPermissionSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    @objc private func quit() {
+        NSApp.terminate(nil)
+    }
+
+    // MARK: - 截圖流程
+
+    func startCapture(delay: Double) {
+        guard session == nil, !isCapturing else { return }
+        guard CGPreflightScreenCaptureAccess() else {
+            CGRequestScreenCaptureAccess()
+            showPermissionAlert()
+            return
+        }
+        isCapturing = true
+        Task { @MainActor in
+            if delay > 0 { try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+            self.performCapture()
+        }
+    }
+
+    private func performCapture() {
+        let screens = NSScreen.screens
+        let requests: [CaptureRequest] = screens.compactMap { screen in
+            guard let id = screen.displayID else { return nil }
+            return CaptureRequest(displayID: id,
+                                  width: Int(screen.frame.width * screen.backingScaleFactor),
+                                  height: Int(screen.frame.height * screen.backingScaleFactor))
+        }
+
+        Task { @MainActor in
+            do {
+                let images = try await captureDisplays(requests)
+                let shots: [ScreenShot] = screens.compactMap { screen in
+                    guard let id = screen.displayID, let image = images[id] else { return nil }
+                    return ScreenShot(screen: screen, image: image)
+                }
+                self.presentOverlay(shots: shots)
+            } catch {
+                self.isCapturing = false
+                self.showAlert(title: "截圖失敗",
+                               message: "請確認已在「系統設定 → 隱私權與安全性 → 螢幕與系統錄音」允許 SnapMark，然後結束並重新開啟 SnapMark。\n\n\(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func presentOverlay(shots: [ScreenShot]) {
+        isCapturing = false
+        guard !shots.isEmpty else { return }
+        let newSession = CaptureSession(shots: shots)
+        newSession.onFinish = { [weak self] image, size, action in
+            self?.finishCapture(image: image, size: size, action: action)
+        }
+        session = newSession
+        newSession.show()
+    }
+
+    private func finishCapture(image: CGImage?, size: NSSize, action: OutputAction) {
+        session = nil
+        if let image = image {
+            switch action {
+            case .copy:
+                Clipboard.copy(image, pointSize: size)
+                NSSound(named: NSSound.Name("Tink"))?.play()
+                Toast.show("已複製到剪貼簿")
+            case .save:
+                if let url = ImageSaver.save(image, pointSize: size) {
+                    NSSound(named: NSSound.Name("Tink"))?.play()
+                    Toast.show("已存到「\(url.deletingLastPathComponent().lastPathComponent)」")
+                }
+            }
+        }
+        // 把前景還給原本的 App，⌘V 才能直接貼上
+        if NSApp.isActive { NSApp.hide(nil) }
+    }
+
+    // MARK: - 提示視窗
+
+    private func showPermissionAlert() {
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = "需要「螢幕錄製」權限"
+        alert.informativeText = "請到「系統設定 → 隱私權與安全性 → 螢幕與系統錄音」打開 SnapMark，然後結束並重新開啟 SnapMark。"
+        alert.addButton(withTitle: "打開系統設定")
+        alert.addButton(withTitle: "取消")
+        if alert.runModal() == .alertFirstButtonReturn {
+            openPermissionSettings()
+        }
+    }
+
+    private func showAlert(title: String, message: String) {
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.runModal()
+    }
+}
