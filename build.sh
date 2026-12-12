@@ -1,7 +1,5 @@
 #!/bin/bash
-# 編譯 SnapMark.app
-#   ./build.sh            只編譯這台 Mac 的晶片架構
-#   ./build.sh universal  同時支援 Apple 晶片與 Intel
+# 編譯 SnapMark.app（給這台 Mac 用）
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -17,19 +15,9 @@ fi
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-build_arch() {
-  echo "編譯中（$1）…"
-  xcrun swiftc -O -swift-version 5 -target "$1-apple-macos${MIN_OS}" Sources/*.swift -o "$2"
-}
-
-if [[ "${1:-}" == "universal" ]]; then
-  build_arch arm64 build/snapmark-arm64
-  build_arch x86_64 build/snapmark-x86_64
-  lipo -create build/snapmark-arm64 build/snapmark-x86_64 -output "$APP/Contents/MacOS/$APP_NAME"
-  rm -f build/snapmark-arm64 build/snapmark-x86_64
-else
-  build_arch "$(uname -m)" "$APP/Contents/MacOS/$APP_NAME"
-fi
+ARCH="$(uname -m)"
+echo "編譯中（${ARCH}）…"
+xcrun swiftc -O -swift-version 5 -target "${ARCH}-apple-macos${MIN_OS}" Sources/*.swift -o "${APP}/Contents/MacOS/${APP_NAME}"
 
 cp Info.plist "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP"

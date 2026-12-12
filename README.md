@@ -9,7 +9,6 @@
 ## 需要
 
 - macOS 14 Sonoma 以上
-- Apple 晶片的 Mac（Intel Mac 請看下面「Intel Mac」）
 - Xcode Command Line Tools（免費，只用來編譯）
 
 ## 安裝
@@ -31,14 +30,6 @@
    `install.sh` 會編譯、把 SnapMark 放進「應用程式」資料夾並打開它，選單列會出現剪刀圖示。
 
 3. 第一次截圖時系統會詢問「螢幕錄製」權限。到「系統設定 → 隱私權與安全性 → 螢幕與系統錄音」打開 **SnapMark**，再點剪刀圖示 →「結束 SnapMark」，從「應用程式」重新打開。
-
-### Intel Mac
-
-用下面這行代替 `bash install.sh`，會編譯同時支援 Apple 晶片與 Intel 的版本：
-
-```bash
-bash install.sh universal
-```
 
 ## 使用
 
