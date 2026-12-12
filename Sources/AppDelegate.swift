@@ -1,14 +1,16 @@
 import AppKit
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private let hotKey = HotKeyManager()
     private var session: CaptureSession?
     private var isCapturing = false
+    private var loginMenuItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupStatusItem()
+        LoginItem.enableOnFirstLaunch()
         hotKey.onPress = { [weak self] in self?.startCapture(delay: 0) }
         if !hotKey.register() {
             showAlert(title: "快捷鍵 ⇧⌘2 無法使用",
@@ -36,13 +38,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         capture.target = self
         menu.addItem(capture)
         menu.addItem(.separator())
+        let login = NSMenuItem(title: "登入時啟動", action: #selector(toggleLoginItem), keyEquivalent: "")
+        login.target = self
+        menu.addItem(login)
+        loginMenuItem = login
         let permission = NSMenuItem(title: "螢幕錄製權限設定…", action: #selector(openPermissionSettings), keyEquivalent: "")
         permission.target = self
         menu.addItem(permission)
         let quit = NSMenuItem(title: "結束 SnapMark", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
+        menu.delegate = self
         statusItem.menu = menu
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        loginMenuItem?.state = LoginItem.isEnabled ? .on : .off
+    }
+
+    @objc private func toggleLoginItem() {
+        let turnOn = !LoginItem.isEnabled
+        if !LoginItem.setEnabled(turnOn) {
+            showAlert(title: turnOn ? "無法加入登入項目" : "無法移除登入項目",
+                      message: "請到「系統設定 → 一般 → 登入項目與延伸功能」手動設定 SnapMark。")
+        }
     }
 
     @objc private func captureFromMenu() {
