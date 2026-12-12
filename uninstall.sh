@@ -15,7 +15,13 @@ else
   echo "SnapMark 沒有在執行。"
 fi
 
-# 2. 把 App 移到垃圾桶（之後還能從垃圾桶救回來）
+# 2. 從登入項目移除（要在 App 移走之前做）
+if [[ -x "${APP}/Contents/MacOS/SnapMark" ]]; then
+  "${APP}/Contents/MacOS/SnapMark" --remove-login-item >/dev/null 2>&1 || true
+  echo "已把 SnapMark 從登入項目移除。"
+fi
+
+# 3. 把 App 移到垃圾桶（之後還能從垃圾桶救回來）
 if [[ -d "${APP}" ]]; then
   if osascript -e "tell application \"Finder\" to delete (POSIX file \"${APP}\" as alias)" >/dev/null 2>&1; then
     echo "已把 SnapMark 移到垃圾桶。"
@@ -28,21 +34,21 @@ else
   echo "「應用程式」裡沒有 SnapMark。"
 fi
 
-# 3. 清掉「螢幕錄製」權限紀錄
+# 4. 清掉「螢幕錄製」權限紀錄
 if tccutil reset ScreenCapture "${BUNDLE_ID}" >/dev/null 2>&1; then
   echo "已清掉「螢幕錄製」權限紀錄。"
 else
   echo "沒有「螢幕錄製」權限紀錄要清。"
 fi
 
-# 4. 清掉設定（例如上次存檔的資料夾）
+# 5. 清掉設定（例如上次存檔的資料夾）
 if defaults delete "${BUNDLE_ID}" >/dev/null 2>&1; then
   echo "已清掉 SnapMark 的設定。"
 else
   echo "沒有 SnapMark 的設定要清。"
 fi
 
-# 5. 舊測試版留下的本機簽名憑證（有才刪）
+# 6. 舊測試版留下的本機簽名憑證（有才刪）
 if security find-certificate -c "${CERT_NAME}" "${KEYCHAIN}" >/dev/null 2>&1; then
   removed=0
   for _ in 1 2 3 4 5; do
@@ -60,7 +66,7 @@ if security find-certificate -c "${CERT_NAME}" "${KEYCHAIN}" >/dev/null 2>&1; th
   fi
 fi
 
-# 6. 從登入項目移除（有才移除）
+# 7. 舊方式加入的登入項目（有才移除）
 if osascript -e 'tell application "System Events" to get the name of every login item' 2>/dev/null | grep -q "SnapMark"; then
   if osascript -e 'tell application "System Events" to delete login item "SnapMark"' >/dev/null 2>&1; then
     echo "已從登入項目移除 SnapMark。"
