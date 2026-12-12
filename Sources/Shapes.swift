@@ -59,21 +59,6 @@ func rectBetween(_ a: NSPoint, _ b: NSPoint) -> NSRect {
     NSRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
 }
 
-/// 按住 Shift：矩形／圓形變正方形／正圓，直線鎖 45 度
-func constrained(_ kind: ShapeKind, from start: NSPoint, to end: NSPoint) -> NSPoint {
-    let dx = end.x - start.x, dy = end.y - start.y
-    switch kind {
-    case .rect, .ellipse:
-        let side = max(abs(dx), abs(dy))
-        return NSPoint(x: start.x + (dx < 0 ? -side : side), y: start.y + (dy < 0 ? -side : side))
-    case .line:
-        let angle = atan2(dy, dx)
-        let snapped = (angle / (.pi / 4)).rounded() * (.pi / 4)
-        let length = hypot(dx, dy)
-        return NSPoint(x: start.x + cos(snapped) * length, y: start.y + sin(snapped) * length)
-    }
-}
-
 /// 自己畫的小圖示（形狀、粗細、顏色），不依賴 SF Symbols
 enum ShapeIcons {
     static func shape(_ kind: ShapeKind, color: NSColor, dot: NSColor? = nil) -> NSImage {

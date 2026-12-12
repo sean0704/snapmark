@@ -12,10 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setupStatusItem()
         LoginItem.enableOnFirstLaunch()
         hotKey.onPress = { [weak self] in self?.startCapture(delay: 0) }
-        if !hotKey.register() {
-            showAlert(title: "快捷鍵 ⇧⌘2 無法使用",
-                      message: "可能已被其他 App 佔用。你仍然可以從選單列的剪刀圖示 →「截取畫面」使用。")
-        }
+        _ = hotKey.register()
         // 第一次開啟時，請系統詢問「螢幕錄製」權限
         if !CGPreflightScreenCaptureAccess() {
             CGRequestScreenCaptureAccess()
@@ -42,9 +39,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         login.target = self
         menu.addItem(login)
         loginMenuItem = login
-        let permission = NSMenuItem(title: "螢幕錄製權限設定…", action: #selector(openPermissionSettings), keyEquivalent: "")
-        permission.target = self
-        menu.addItem(permission)
         let quit = NSMenuItem(title: "結束 SnapMark", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
@@ -68,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startCapture(delay: 0.25) // 等選單收起來
     }
 
-    @objc private func openPermissionSettings() {
+    private func openPermissionSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
             NSWorkspace.shared.open(url)
         }

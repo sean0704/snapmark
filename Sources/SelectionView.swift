@@ -107,7 +107,6 @@ final class SelectionView: NSView {
                        NSPoint(x: selection.minX, y: selection.maxY), NSPoint(x: selection.maxX, y: selection.maxY)] {
             NSBezierPath(rect: NSRect(x: corner.x - 3, y: corner.y - 3, width: 6, height: 6)).fill()
         }
-        if isSelecting { drawSizeLabel() }
     }
 
     private func drawHint() {
@@ -122,22 +121,6 @@ final class SelectionView: NSView {
         NSColor(calibratedWhite: 0, alpha: 0.6).setFill()
         NSBezierPath(roundedRect: box, xRadius: 8, yRadius: 8).fill()
         (text as NSString).draw(at: NSPoint(x: box.minX + 14, y: box.minY + 8), withAttributes: attrs)
-    }
-
-    private func drawSizeLabel() {
-        let text = "\(Int((selection.width * scale).rounded())) × \(Int((selection.height * scale).rounded()))"
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium),
-            .foregroundColor: NSColor.white,
-        ]
-        let size = (text as NSString).size(withAttributes: attrs)
-        var origin = NSPoint(x: selection.minX, y: selection.maxY + 4)
-        if origin.y + size.height + 4 > bounds.maxY { origin.y = selection.maxY - size.height - 8 }
-        origin.x = min(max(origin.x, bounds.minX + 2), bounds.maxX - size.width - 10)
-        let box = NSRect(x: origin.x, y: origin.y, width: size.width + 8, height: size.height + 4)
-        NSColor(calibratedWhite: 0, alpha: 0.75).setFill()
-        NSBezierPath(roundedRect: box, xRadius: 3, yRadius: 3).fill()
-        (text as NSString).draw(at: NSPoint(x: box.minX + 4, y: box.minY + 2), withAttributes: attrs)
     }
 
     // MARK: - 滑鼠
@@ -176,12 +159,8 @@ final class SelectionView: NSView {
     override func mouseDragged(with event: NSEvent) {
         let p = point(event)
         if var shape = drawing {
-            var end = NSPoint(x: min(max(p.x, selection.minX), selection.maxX),
-                              y: min(max(p.y, selection.minY), selection.maxY))
-            if event.modifierFlags.contains(.shift) {
-                end = constrained(shape.kind, from: shape.start, to: end)
-            }
-            shape.end = end
+            shape.end = NSPoint(x: min(max(p.x, selection.minX), selection.maxX),
+                                y: min(max(p.y, selection.minY), selection.maxY))
             drawing = shape
         } else if isSelecting {
             selection = rectBetween(dragStart, p)
