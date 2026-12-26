@@ -15,6 +15,12 @@ enum Clipboard {
             pasteboard.setData(tiff, forType: .tiff)
         }
     }
+
+    static func copyText(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+    }
 }
 
 /// 存成 PNG 檔：跳出存檔視窗，預設存到上次的資料夾（第一次是桌面），檔名帶日期時間

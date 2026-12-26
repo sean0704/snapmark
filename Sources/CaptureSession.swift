@@ -54,6 +54,7 @@ final class OverlayWindow: NSPanel {
 enum OutputAction {
     case copy
     case save
+    case recognizeText
 }
 
 /// 一次截圖：每個螢幕一個覆蓋視窗

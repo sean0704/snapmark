@@ -7,15 +7,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var session: CaptureSession?
     private var isCapturing = false
     private var loginMenuItem: NSMenuItem?
+    private let permissionWatcher = PermissionWatcher()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupStatusItem()
         LoginItem.enableOnFirstLaunch()
         hotKey.onPress = { [weak self] in self?.startCapture(delay: 0) }
         _ = hotKey.register()
-        // 第一次開啟時，請系統詢問「螢幕錄製」權限
+        let justGranted = CommandLine.arguments.contains(PermissionWatcher.grantedArgument)
         if !CGPreflightScreenCaptureAccess() {
+            // 第一次開啟時，請系統詢問「螢幕錄製」權限；使用者允許後會自動重新啟動
             CGRequestScreenCaptureAccess()
+            if !justGranted { permissionWatcher.start() }
+        } else if justGranted {
+            Toast.show("已取得「螢幕錄製」權限，按 ⇧⌘2 開始截圖")
         }
     }
 
@@ -137,10 +142,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     NSSound(named: NSSound.Name("Tink"))?.play()
                     Toast.show("已存到「\(url.deletingLastPathComponent().lastPathComponent)」")
                 }
+            case .recognizeText:
+                recognizeText(in: image)
+                return // 結果視窗關掉時才把前景還回去
             }
         }
         // 把前景還給原本的 App，⌘V 才能直接貼上
         if NSApp.isActive { NSApp.hide(nil) }
+    }
+
+    private func recognizeText(in image: CGImage) {
+        Task { @MainActor in
+            let text = try? await TextRecognizer.recognize(image)
+            if let text = text, !text.isEmpty {
+                TextPreviewController.show(text: text)
+            } else {
+                Toast.show(text == nil ? "文字辨識失敗" : "沒有辨識到文字")
+                if NSApp.isActive { NSApp.hide(nil) }
+            }
+        }
     }
 
     // MARK: - 提示視窗
@@ -149,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = "需要「螢幕錄製」權限"
-        alert.informativeText = "請到「系統設定 → 隱私權與安全性 → 螢幕與系統錄音」打開 SnapMark，然後結束並重新開啟 SnapMark。"
+        alert.informativeText = "請到「系統設定 → 隱私權與安全性 → 螢幕與系統錄音」打開 SnapMark。打開後 SnapMark 會自己重新啟動，就可以開始截圖。"
         alert.addButton(withTitle: "打開系統設定")
         alert.addButton(withTitle: "取消")
         if alert.runModal() == .alertFirstButtonReturn {

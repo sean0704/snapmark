@@ -67,11 +67,12 @@ class WhiteBar: NSView {
     }
 }
 
-/// 選取框下方的主工具列：復原、重做 | 標框線 | 關閉、複製、存檔
+/// 選取框下方的主工具列：復原、重做 | 標框線、辨識文字 | 關閉、複製、存檔
 final class MainToolbar: WhiteBar {
     var onUndo: (() -> Void)?
     var onRedo: (() -> Void)?
     var onShapeTool: (() -> Void)?
+    var onText: (() -> Void)?
     var onClose: (() -> Void)?
     var onCopy: (() -> Void)?
     var onSave: (() -> Void)?
@@ -87,13 +88,15 @@ final class MainToolbar: WhiteBar {
         redoButton = WhiteBar.makeButton(image: WhiteBar.symbol("arrow.uturn.forward", "重做"),
                                          tip: "重做 (⇧⌘Z)", target: self, action: #selector(redoPressed))
         shapeButton = WhiteBar.makeButton(image: nil, tip: "標框線", target: self, action: #selector(shapePressed))
+        let text = WhiteBar.makeButton(image: WhiteBar.symbol("text.viewfinder", "辨識文字"),
+                                       tip: "辨識文字 (⌘T)", target: self, action: #selector(textPressed))
         let close = WhiteBar.makeButton(image: WhiteBar.symbol("xmark", "關閉"),
                                         tip: "關閉 (Esc)", target: self, action: #selector(closePressed))
         let copy = WhiteBar.makeButton(image: WhiteBar.symbol("doc.on.doc", "複製"),
                                        tip: "複製到剪貼簿 (Enter)", target: self, action: #selector(copyPressed))
         let save = WhiteBar.makeButton(image: WhiteBar.symbol("square.and.arrow.down", "存檔"),
                                        tip: "存檔 (⌘S)", target: self, action: #selector(savePressed))
-        _ = layout([undoButton, redoButton, nil, shapeButton, nil, close, copy, save])
+        _ = layout([undoButton, redoButton, nil, shapeButton, text, nil, close, copy, save])
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -109,6 +112,7 @@ final class MainToolbar: WhiteBar {
     @objc private func undoPressed() { onUndo?() }
     @objc private func redoPressed() { onRedo?() }
     @objc private func shapePressed() { onShapeTool?() }
+    @objc private func textPressed() { onText?() }
     @objc private func closePressed() { onClose?() }
     @objc private func copyPressed() { onCopy?() }
     @objc private func savePressed() { onSave?() }

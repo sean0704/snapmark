@@ -1,5 +1,5 @@
 #!/bin/bash
-# 解除安裝 SnapMark：結束 App、移到垃圾桶、清掉權限紀錄、設定與登入項目
+# 解除安裝 SnapMark：結束 App、移到垃圾桶、清掉權限紀錄、設定、登入項目與簽章用鑰匙圈
 # 不會刪除這個原始碼資料夾，不需要的話可以自己丟到垃圾桶。
 set -uo pipefail
 
@@ -44,6 +44,13 @@ if defaults delete "${BUNDLE_ID}" >/dev/null 2>&1; then
   echo "已清掉 SnapMark 的設定。"
 else
   echo "沒有 SnapMark 的設定要清。"
+fi
+
+# 6. 刪掉編譯時建立的簽章用鑰匙圈
+SIGN_KEYCHAIN="${HOME}/Library/Keychains/SnapMark-signing.keychain-db"
+if [[ -f "${SIGN_KEYCHAIN}" ]]; then
+  security delete-keychain "${SIGN_KEYCHAIN}" >/dev/null 2>&1 || rm -f "${SIGN_KEYCHAIN}"
+  echo "已刪掉 SnapMark 的簽章用鑰匙圈。"
 fi
 
 echo "完成。這個原始碼資料夾沒有刪除，不需要的話可以直接丟到垃圾桶。"

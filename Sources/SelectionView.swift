@@ -31,6 +31,7 @@ final class SelectionView: NSView {
         toolbar.onUndo = { [weak self] in self?.undo() }
         toolbar.onRedo = { [weak self] in self?.redo() }
         toolbar.onShapeTool = { [weak self] in self?.toggleShapeTool() }
+        toolbar.onText = { [weak self] in self?.recognizeText() }
         toolbar.onClose = { [weak self] in self?.cancel() }
         toolbar.onCopy = { [weak self] in self?.copySelection() }
         toolbar.onSave = { [weak self] in self?.saveSelection() }
@@ -286,6 +287,9 @@ final class SelectionView: NSView {
         case "s":
             if !toolbar.isHidden { saveSelection() }
             return true
+        case "t":
+            if !toolbar.isHidden { recognizeText() }
+            return true
         default:
             return false
         }
@@ -307,14 +311,25 @@ final class SelectionView: NSView {
         session?.finish(image: renderSelection(), size: selection.size, action: .save)
     }
 
-    /// 以原始解析度（Retina 為 2 倍）輸出選取範圍，框線一起畫進去
-    private func renderSelection() -> CGImage? {
+    /// 辨識選取範圍裡的文字：用沒有框線的原圖，框線才不會蓋到字
+    private func recognizeText() {
+        guard hasSelection else { return }
+        session?.finish(image: cropSelection(), size: selection.size, action: .recognizeText)
+    }
+
+    /// 以原始解析度（Retina 為 2 倍）裁出選取範圍，不含框線
+    private func cropSelection() -> CGImage? {
         // CGImage 的像素座標原點在左上角；view 的原點在左下角
         let pixelRect = CGRect(x: selection.minX * scale,
                                y: (bounds.height - selection.maxY) * scale,
                                width: selection.width * scale,
                                height: selection.height * scale).integral
-        guard let cropped = baseCG.cropping(to: pixelRect) else { return nil }
+        return baseCG.cropping(to: pixelRect)
+    }
+
+    /// 輸出選取範圍，框線一起畫進去
+    private func renderSelection() -> CGImage? {
+        guard let cropped = cropSelection() else { return nil }
         if shapes.isEmpty { return cropped }
 
         let width = cropped.width, height = cropped.height
