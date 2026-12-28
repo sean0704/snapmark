@@ -1,11 +1,11 @@
 import AppKit
 import Carbon
 
-/// 全域快捷鍵 ⇧⌘2（Carbon RegisterEventHotKey，不需要「輔助使用」權限）
+/// 全域快捷鍵 ⇧⌘2 和 ⌃⇧⌘2（Carbon RegisterEventHotKey，不需要「輔助使用」權限）
 @MainActor
 final class HotKeyManager {
     var onPress: (() -> Void)?
-    private var hotKeyRef: EventHotKeyRef?
+    private var hotKeyRefs: [EventHotKeyRef?] = []
     private var handlerRef: EventHandlerRef?
 
     init() {
@@ -23,12 +23,18 @@ final class HotKeyManager {
         }, 1, &spec, selfPointer, &handlerRef)
     }
 
-    /// 註冊 ⇧⌘2，成功回傳 true
+    /// 註冊 ⇧⌘2 和 ⌃⇧⌘2，兩個都成功才回傳 true
     @discardableResult
     func register() -> Bool {
-        let hotKeyID = EventHotKeyID(signature: OSType(0x534E_4150), id: 1) // 'SNAP'
-        let status = RegisterEventHotKey(UInt32(kVK_ANSI_2), UInt32(cmdKey | shiftKey), hotKeyID,
-                                         GetApplicationEventTarget(), 0, &hotKeyRef)
-        return status == noErr
+        let modifiers = [cmdKey | shiftKey, cmdKey | shiftKey | controlKey]
+        var allRegistered = true
+        for (index, modifier) in modifiers.enumerated() {
+            let hotKeyID = EventHotKeyID(signature: OSType(0x534E_4150), id: UInt32(index + 1)) // 'SNAP'
+            var ref: EventHotKeyRef?
+            let status = RegisterEventHotKey(UInt32(kVK_ANSI_2), UInt32(modifier), hotKeyID,
+                                             GetApplicationEventTarget(), 0, &ref)
+            if status == noErr { hotKeyRefs.append(ref) } else { allRegistered = false }
+        }
+        return allRegistered
     }
 }
