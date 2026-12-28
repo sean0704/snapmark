@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 bash ./build.sh
 
 # 簽章的身分（designated requirement）跟已安裝的版本一樣時，「螢幕錄製」權限會沿用
-requirement() { codesign -d -r- "$1" 2>/dev/null | grep '^designated' || true; }
+requirement() { codesign -d -r- "$1" 2>/dev/null | grep 'designated =>' || true; }
 OLD_REQ=""
 if [[ -d /Applications/SnapMark.app ]]; then OLD_REQ="$(requirement /Applications/SnapMark.app)"; fi
 NEW_REQ="$(requirement build/SnapMark.app)"
