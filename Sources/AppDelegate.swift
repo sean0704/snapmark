@@ -7,11 +7,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var session: CaptureSession?
     private var isCapturing = false
     private var loginMenuItem: NSMenuItem?
+    private var inputSourceMenuItem: NSMenuItem?
     private let permissionWatcher = PermissionWatcher()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupStatusItem()
         LoginItem.enableOnFirstLaunch()
+        InputSource.switchToEnglishOnLaunchIfEnabled()
         hotKey.onPress = { [weak self] in self?.startCapture(delay: 0) }
         _ = hotKey.register()
         let justGranted = CommandLine.arguments.contains(PermissionWatcher.grantedArgument)
@@ -44,6 +46,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         login.target = self
         menu.addItem(login)
         loginMenuItem = login
+        let inputSource = NSMenuItem(title: "啟動時切換成英文輸入法", action: #selector(toggleInputSource), keyEquivalent: "")
+        inputSource.target = self
+        menu.addItem(inputSource)
+        inputSourceMenuItem = inputSource
         let quit = NSMenuItem(title: "結束 SnapMark", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
@@ -53,6 +59,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         loginMenuItem?.state = LoginItem.isEnabled ? .on : .off
+        inputSourceMenuItem?.state = InputSource.isEnabled ? .on : .off
+    }
+
+    @objc private func toggleInputSource() {
+        InputSource.isEnabled.toggle()
+        // 打開時馬上切一次，讓使用者看到效果
+        if InputSource.isEnabled { InputSource.switchToEnglish() }
     }
 
     @objc private func toggleLoginItem() {
