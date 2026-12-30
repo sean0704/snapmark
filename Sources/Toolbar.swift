@@ -93,7 +93,7 @@ final class MainToolbar: WhiteBar {
         let close = WhiteBar.makeButton(image: WhiteBar.symbol("xmark", "關閉"),
                                         tip: "關閉 (Esc)", target: self, action: #selector(closePressed))
         let copy = WhiteBar.makeButton(image: WhiteBar.symbol("doc.on.doc", "複製"),
-                                       tip: "複製到剪貼簿 (Enter)", target: self, action: #selector(copyPressed))
+                                       tip: "複製到剪貼簿 (Enter 或 ⌘C)", target: self, action: #selector(copyPressed))
         let save = WhiteBar.makeButton(image: WhiteBar.symbol("square.and.arrow.down", "存檔"),
                                        tip: "存檔 (⌘S)", target: self, action: #selector(savePressed))
         _ = layout([undoButton, redoButton, nil, shapeButton, text, nil, close, copy, save])

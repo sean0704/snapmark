@@ -105,6 +105,13 @@ final class CaptureSession {
         }
     }
 
+    /// ⌘A：選取滑鼠所在的螢幕。鍵盤事件只會送到 key window，不一定是滑鼠現在所在的螢幕
+    func selectWholeScreenUnderMouse(fallback: SelectionView) {
+        let mouse = NSEvent.mouseLocation
+        let index = windows.firstIndex(where: { $0.frame.contains(mouse) })
+        (index.map { views[$0] } ?? fallback).selectWholeScreen()
+    }
+
     func finish(image: CGImage?, size: NSSize, action: OutputAction) {
         guard !finished else { return }
         finished = true

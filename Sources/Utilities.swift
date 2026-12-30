@@ -109,3 +109,20 @@ enum Toast {
         }
     }
 }
+
+extension NSEvent {
+    /// ⌘ 組合鍵按的英文字母（小寫），其他按鍵回傳空字串。
+    /// 注音這類鍵盤配置下 charactersIgnoringModifiers 是注音符號（⌘C 會拿到「ㄏ」），
+    /// 按著 ⌘ 時的 characters 才是英文字母，所以先看 characters。
+    var shortcutLetter: String {
+        for text in [characters, charactersIgnoringModifiers] {
+            // 只收英文字母：同時按著 ⌃ 時 characters 會是控制字元，要跳過
+            if let letter = text?.lowercased(), letter.count == 1, let c = letter.first, c.isASCII, c.isLetter { return letter }
+        }
+        // 少數鍵盤配置（例如土庫曼文沒有 C、V、X）按著 ⌘ 也沒有這個字母，退回用美式鍵盤的按鍵位置判斷
+        return NSEvent.usKeyLetters[keyCode] ?? ""
+    }
+
+    /// SnapMark 用到的快捷鍵字母在美式鍵盤上的位置
+    private static let usKeyLetters: [UInt16: String] = [0: "a", 1: "s", 6: "z", 7: "x", 8: "c", 9: "v", 17: "t"]
+}

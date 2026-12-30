@@ -74,6 +74,15 @@ final class SelectionView: NSView {
         needsDisplay = true
     }
 
+    /// 雙擊或 ⌘A：選取整個螢幕
+    func selectWholeScreen() {
+        session?.viewBeganSelecting(self) // 清掉其他螢幕的框選，鍵盤焦點移過來
+        reset()                           // 清掉框線、關掉畫框線模式
+        selection = bounds
+        showToolbar()
+        needsDisplay = true
+    }
+
     private var hasSelection: Bool { selection.width > 0 && selection.height > 0 }
 
     // MARK: - 繪圖
@@ -99,7 +108,9 @@ final class SelectionView: NSView {
         drawing?.draw()
         NSGraphicsContext.restoreGraphicsState()
 
-        let border = NSBezierPath(rect: selection.insetBy(dx: -0.5, dy: -0.5))
+        // 邊框限制在畫面內，選取框貼到螢幕邊緣（例如選整個螢幕）時才看得到
+        let border = NSBezierPath(rect: selection.insetBy(dx: -0.5, dy: -0.5)
+            .intersection(bounds.insetBy(dx: 0.5, dy: 0.5)))
         border.lineWidth = 1
         ShapeStyle.blue.setStroke()
         border.stroke()
@@ -111,7 +122,7 @@ final class SelectionView: NSView {
     }
 
     private func drawHint() {
-        let text = "拖曳滑鼠框選範圍　·　Esc 取消"
+        let text = "拖曳滑鼠框選範圍　·　雙擊或 ⌘A 選取整個螢幕　·　Esc 取消"
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 15, weight: .medium),
             .foregroundColor: NSColor.white,
@@ -181,6 +192,8 @@ final class SelectionView: NSView {
             isSelecting = false
             if selection.width < 4 || selection.height < 4 {
                 selection = .zero // 太小就當作沒選
+                // 沒有拖曳的雙擊才選整個螢幕；第二下有拖曳就照一般框選
+                if event.clickCount >= 2 { selectWholeScreen() }
             } else {
                 selection = selection.integral.intersection(bounds)
                 showToolbar()
@@ -277,9 +290,12 @@ final class SelectionView: NSView {
         }
         let flags = event.modifierFlags
         guard flags.contains(.command) else { return false }
-        switch event.charactersIgnoringModifiers?.lowercased() ?? "" {
+        switch event.shortcutLetter {
         case "z":
             if flags.contains(.shift) { redo() } else { undo() }
+            return true
+        case "a":
+            session?.selectWholeScreenUnderMouse(fallback: self)
             return true
         case "c":
             if !toolbar.isHidden { copySelection() }
